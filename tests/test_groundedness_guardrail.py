@@ -9,12 +9,12 @@ def test_correct_answer_is_grounded():
     answer = "Customers can return eligible products within 7 days of delivery."
     assert check_groundedness(answer, context) is True
 
-def test_correct_answer():
+def  test_made_up_answer_is_not_grounded():
     answer="Bitcoin is acccepted"
     assert check_groundedness(answer,context) is False
 
 @pytest.mark.xfail(reason="Word overlap can't detect wrong numbers")
-def test_correct_answer_is_grounded():
+def test_wrong_answer_not_grounded():
     answer = "Customers can return eligible products within 30 days of delivery."
     assert check_groundedness(answer, context) is False
 
