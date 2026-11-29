@@ -24,8 +24,16 @@ class GroqJudge(DeepEvalBaseLLM):
 
     def __init__(self, model_name=JUDGE_MODEL):
         self.model_name = model_name
-        self.client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-        self.async_client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
+        self.client = Groq(
+            api_key=os.getenv("GROQ_API_KEY"),
+            timeout=30,
+            max_retries=4
+            )
+        self.async_client = AsyncGroq(
+            api_key=os.getenv("GROQ_API_KEY"),
+            timeout=30,
+            max_retries=4
+            )
 
     def load_model(self):
         return self.client

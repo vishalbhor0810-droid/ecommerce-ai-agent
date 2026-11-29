@@ -7,6 +7,7 @@ on:
 jobs:
   llm-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
