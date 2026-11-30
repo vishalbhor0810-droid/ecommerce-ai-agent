@@ -27,7 +27,13 @@ MAX_TOOL_ITERATIONS = 3
 ESCALATION_THRESHOLD = 0.6
 
 ORDER_ID_PATTERN = r"^ORD\d+$"
-
+DATE_PATTERN = re.compile(
+    r"\b(jan(uary)?|feb(ruary)?|march|apr(il)?|june?|july?|aug(ust)?|"
+    r"sep(t|tember)?|oct(ober)?|nov(ember)?|dec(ember)?|tomorrow|"
+    r"\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?|\d{4}-\d{2}-\d{2}|"
+    r"(in|within)\s+\d+\s+(business\s+)?days?)\b",
+    re.IGNORECASE
+)
 NO_RELEVANT_INFO = "NO_RELEVANT_INFORMATION"
 
 FALLBACK_ANSWER = (
@@ -390,6 +396,13 @@ def finalize_node(state):
         # Hit the tool-iteration limit without a final answer
         answer = FALLBACK_ANSWER
 
+    elif "check_order" in tools_used and not found_orders and not retrieved_context:
+        # Order not found, invalid ID, or order service down: send the
+        # tool's own message, never the LLM's text, so nothing is invented
+        order_results = state.get("order_results", [])
+        answer = order_results[-1].get("message", UNVERIFIED_ANSWER) if order_results else UNVERIFIED_ANSWER
+    
+
     elif "search_policy" in tools_used and not retrieved_context and not found_orders:
         # The knowledge base had nothing relevant, so don't trust whatever
         # the LLM wrote; give the standard "I don't know" answer instead
@@ -414,6 +427,11 @@ def finalize_node(state):
         grounded = order_facts_match and policy_grounded
 
         if not grounded:
+             grounded = order_facts_match and policy_grounded
+
+        # Order-only answer containing a date: the date was made up
+        if found_orders and "search_policy" not in tools_used and DATE_PATTERN.search(answer):
+            grounded = False
             answer = UNVERIFIED_ANSWER
 
     # Escalation is decided by code, not by the LLM
